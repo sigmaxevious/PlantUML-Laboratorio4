@@ -1,0 +1,208 @@
+@startuml
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+' ─── SISTEMA (Controlador fachada - Parte 1) ───
+class Sistema {
+  -sesionActiva : Usuario
+  +iniciarSesion(id : string, password : string) : bool
+  +cerrarSesion() : void
+
+  +ingresarDatosLector(id : string, nombre : string, password : string, fechaRegistro : DTFecha) : DTLector
+  +ingresarDatosFuncionario(id : string, nombre : string, password : string, numEmpleado : integer) : DTFuncionario
+  +ingresarDatosMaterial(codigo : string, titulo : string, anio : integer) : void
+  +ingresarDatosLibro(autor : string, cantPaginas : integer) : DTLibro
+  +ingresarDatosRevista(numEdicion : integer, esMensual : boolean) : DTRevista
+
+  +ingresarIDLector(id : string) : DTLector
+  +ingresarCodigoMaterial(codigo : string) : DTMaterial
+  +ingresarDatosPrestamo(fechaPrestamo : DTFecha, diasDevolucion : integer) : DTDatosPrestamo
+  +confirmarPrestamo() : void
+
+  +consultarPrestamosLector(idLector : string) : DTLectorPrestamos
+
+  +listarMateriales() : Set<DTMaterialResumen>
+  +seleccionarMaterial(codigo : string) : DTMaterialInfo
+  +seleccionarMaterialAPuntuar(codigo : string) : integer
+  +ingresarPuntaje(puntaje : integer) : bool
+  +seleccionarMaterialPuntajes(codigo : string) : DTMaterialDetalle
+
+  +ingresarIdentificadorLector(idLector : string) : DTLector
+  +confirmarEliminacion() : void
+  +cancelar() : void
+}
+
+
+' ─── DOMINIO: Usuarios ───
+abstract class Usuario {
+  -id : string
+  -nombre : string
+  -password : string
+  +getId() : string
+  +getNombre() : string
+  +checkPassword(password : string) : bool
+}
+
+class Lector {
+  -fechaRegistro : DTFecha
+}
+
+class Funcionario {
+  -numEmpleado : integer
+}
+
+' ─── DOMINIO: Materiales ───
+abstract class Material {
+  -codigo : string
+  -titulo : string
+  -anioPublicacion : integer
+  +getCodigo() : string
+  +getTitulo() : string
+  +getAnioPublicacion() : integer
+  +obtenerPuntajePromedio() : float
+  +getTotalPuntajes() : integer
+}
+
+class Libro {
+  -autor : string
+  -cantPaginas : integer
+  +getAutor() : string
+  +getCantPaginas() : integer
+}
+
+class Revista {
+  -numEdicion : integer
+  -esMensual : boolean
+  +getNumEdicion() : integer
+  +getEsMensual() : boolean
+}
+
+' ─── DOMINIO: Prestamo y Puntaje ───
+class Prestamo {
+  -fechaPrestamo : DTFecha
+  -diasDevolucion : integer
+  +getFechaPrestamo() : DTFecha
+  +getDiasDevolucion() : integer
+}
+
+class Puntaje {
+  -valor : integer
+  +getValor() : integer
+  +setValor(valor : integer) : void
+}
+
+' ─── DATATYPES ───
+class DTFecha <<datatype>> {
+  +dia : integer
+  +mes : string
+  +anio : integer
+}
+
+class DTLector <<datatype>> {
+  +id : string
+  +nombre : string
+  +password : string
+  +fechaRegistro : DTFecha
+}
+
+class DTFuncionario <<datatype>> {
+  +id : string
+  +nombre : string
+  +password : string
+  +numEmpleado : integer
+}
+
+class DTMaterial <<datatype>> {
+  +codigo : string
+  +titulo : string
+  +anioPublicacion : integer
+}
+
+class DTLibro <<datatype>> {
+  +autor : string
+  +cantPaginas : integer
+}
+
+class DTRevista <<datatype>> {
+  +numEdicion : integer
+  +esMensual : boolean
+}
+
+class DTMaterialResumen <<datatype>> {
+  +codigo : string
+  +titulo : string
+}
+
+class DTMaterialInfo <<datatype>> {
+  +codigo : string
+  +titulo : string
+  +anioPublicacion : integer
+  +tipoMaterial : string
+  +puntajePromedio : float
+}
+
+class DTMaterialDetalle <<datatype>> {
+  +titulo : string
+  +totalPuntajes : integer
+  +puntajePromedio : float
+}
+
+class DTDatosPrestamo <<datatype>> {
+  +fechaPrestamo : DTFecha
+  +diasDevolucion : integer
+}
+
+class DTPrestamo <<datatype>> {
+  +codigoMaterial : string
+  +tituloMaterial : string
+  +fechaPrestamo : DTFecha
+  +diasPermitidos : integer
+}
+
+class DTLectorPrestamos <<datatype>> {
+  +nombreLector : string
+  +prestamos : Set<DTPrestamo>
+}
+
+' ─── HERENCIA ───
+Usuario <|-- Lector
+Usuario <|-- Funcionario
+Material <|-- Libro
+Material <|-- Revista
+
+' ─── ASOCIACIONES DEL DOMINIO (línea sólida = pseudoatributo) ───
+Sistema "1" --> "0..*" Usuario : colUsuarios
+Sistema "1" --> "0..*" Material : colMateriales
+Sistema --> Usuario : sesionActiva
+
+Lector "1" --> "0..*" Prestamo : prestamos
+Lector "1" --> "0..*" Puntaje : puntajes
+
+Material "1" --> "0..*" Prestamo : material
+Material "1" --> "0..*" Puntaje : puntajes
+
+Puntaje --> Lector : lector
+
+' ─── DEPENDENCIAS DE DATATYPES en Sistema (línea punteada = visibilidad temporal) ───
+Sistema ..> DTLector
+Sistema ..> DTFuncionario
+Sistema ..> DTMaterial
+Sistema ..> DTLibro
+Sistema ..> DTRevista
+Sistema ..> DTMaterialResumen
+Sistema ..> DTMaterialInfo
+Sistema ..> DTMaterialDetalle
+Sistema ..> DTDatosPrestamo
+Sistema ..> DTLectorPrestamos
+Sistema ..> DTFecha
+
+
+
+' ─── DEPENDENCIAS INTERNAS DE DATATYPES ───
+DTLector --> DTFecha
+DTDatosPrestamo --> DTFecha
+DTPrestamo --> DTFecha
+DTLectorPrestamos --> DTPrestamo
+
+@enduml
