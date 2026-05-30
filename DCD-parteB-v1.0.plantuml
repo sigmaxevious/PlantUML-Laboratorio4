@@ -1,0 +1,205 @@
+@startuml
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+package "Interfaces" {
+
+  interface IControladorSesiones {
+    +iniciarSesion(id : string, password : string) : bool
+    +cerrarSesion() : void
+  }
+
+  interface IControladorUsuarios {
+    +ingresarDatosLector(id : string, nombre : string, password : string, fechaRegistro : DTFecha) : DTLector
+    +ingresarDatosFuncionario(id : string, nombre : string, password : string, numEmpleado : integer) : DTFuncionario
+    +confirmarRegistro() : bool
+    +cancelar() : void
+
+    +ingresarIDLector(id : string) : DTLector
+    +ingresarCodigoMaterial(codigo : string) : DTMaterial
+    +ingresarDatosPrestamo(fechaPrestamo : DTFecha, diasDevolucion : integer) : DTDatosPrestamo
+    +confirmarPrestamo() : void
+
+    +consultarPrestamosLector(idLector : string) : DTLectorPrestamos
+
+    +ingresarIdentificadorLector(idLector : string) : DTLector
+    +confirmarEliminacionLector() : void
+  }
+
+  interface IControladorMateriales {
+    +ingresarDatosMaterial(codigo : string, titulo : string, anio : integer) : void
+    +ingresarDatosLibro(autor : string, cantPaginas : integer) : DTLibro
+    +ingresarDatosRevista(numEdicion : integer, esMensual : boolean) : DTRevista
+    +confirmarRegistro() : bool
+    +cancelar() : void
+
+    +listarMateriales() : Set<DTMaterialResumen>
+    +seleccionarMaterial(codigo : string) : DTMaterialInfo
+    +seleccionarMaterialAPuntuar(codigo : string) : integer
+    +ingresarPuntaje(puntaje : integer) : bool
+    +seleccionarMaterialPuntajes(codigo : string) : DTMaterialDetalle
+
+    +confirmarEliminacionMaterial() : void
+  }
+}
+
+package "Controladores" {
+
+  class ControladorSesiones {
+    -sesion : Sesion
+  }
+
+  class ControladorUsuarios {
+    -usuarioPendiente : Usuario
+    -lectorMem : Lector
+    -materialMem : Material
+    -fechaPrestamoMem : DTFecha
+    -diasDevolucionMem : integer
+  }
+
+  class ControladorMateriales {
+    -codigoMem : string
+    -tituloMem : string
+    -anioMem : integer
+    -materialSeleccionado : Material
+  }
+}
+
+package "Fabricacion" {
+
+  class Fabrica {
+    +getControladorSesiones() : IControladorSesiones
+    +getControladorUsuarios() : IControladorUsuarios
+    +getControladorMateriales() : IControladorMateriales
+  }
+}
+
+package "Manejadores" {
+
+  class ManejadorUsuarios {
+    -usuarios : Map<string, Usuario>
+    +findUsuario(id : string) : Usuario
+    +findLector(id : string) : Lector
+    +agregarUsuario(u : Usuario) : void
+    +eliminarLector(id : string) : void
+  }
+
+  class ManejadorMateriales {
+    -materiales : Map<string, Material>
+    +findMaterial(codigo : string) : Material
+    +agregarMaterial(m : Material) : void
+    +eliminarMaterial(codigo : string) : void
+    +listarMateriales() : Set<DTMaterialResumen>
+  }
+}
+
+package "Dominio" {
+
+  abstract class Usuario {
+    -id : string
+    -nombre : string
+    -password : string
+  }
+
+  class Lector {
+    -fechaRegistro : DTFecha
+  }
+
+  class Funcionario {
+    -numEmpleado : integer
+  }
+
+  abstract class Material {
+    -codigo : string
+    -titulo : string
+    -anioPublicacion : integer
+  }
+
+  class Libro {
+    -autor : string
+    -cantPaginas : integer
+  }
+
+  class Revista {
+    -numEdicion : integer
+    -esMensual : boolean
+  }
+
+  class Prestamo {
+    -fechaPrestamo : DTFecha
+    -diasDevolucion : integer
+  }
+
+  class Puntaje {
+    -valor : integer
+  }
+
+  class Sesion {
+    -usuarioAutenticado : Usuario
+  }
+}
+
+package "Datatypes" {
+
+  class DTFecha <<datatype>> {
+    +dia : integer
+    +mes : string
+    +anio : integer
+  }
+
+  class DTLector <<datatype>>
+  class DTFuncionario <<datatype>>
+  class DTMaterial <<datatype>>
+  class DTLibro <<datatype>>
+  class DTRevista <<datatype>>
+  class DTMaterialResumen <<datatype>>
+  class DTMaterialInfo <<datatype>>
+  class DTMaterialDetalle <<datatype>>
+  class DTDatosPrestamo <<datatype>>
+  class DTPrestamo <<datatype>>
+  class DTLectorPrestamos <<datatype>>
+}
+
+Usuario <|-- Lector
+Usuario <|-- Funcionario
+Material <|-- Libro
+Material <|-- Revista
+
+IControladorSesiones <|.. ControladorSesiones
+IControladorUsuarios <|.. ControladorUsuarios
+IControladorMateriales <|.. ControladorMateriales
+
+Fabrica ..> IControladorSesiones : crea / entrega
+Fabrica ..> IControladorUsuarios : crea / entrega
+Fabrica ..> IControladorMateriales : crea / entrega
+
+ControladorSesiones --> ManejadorUsuarios
+ControladorSesiones --> Sesion
+
+ControladorUsuarios --> ManejadorUsuarios
+ControladorUsuarios --> ManejadorMateriales
+ControladorUsuarios --> Sesion
+
+ControladorMateriales --> ManejadorMateriales
+ControladorMateriales --> Sesion
+
+ManejadorUsuarios --> Usuario : colUsuarios
+ManejadorMateriales --> Material : colMateriales
+Sesion --> Usuario : usuarioAutenticado
+
+Lector "1" --> "0..*" Prestamo : prestamos
+Material "1" --> "0..*" Prestamo : material
+
+Lector "1" --> "0..*" Puntaje : puntajes
+Material "1" --> "0..*" Puntaje : puntajes
+
+Puntaje --> Lector : lector
+Puntaje --> Material : material
+
+DTLector --> DTFecha
+DTDatosPrestamo --> DTFecha
+DTPrestamo --> DTFecha
+DTLectorPrestamos --> DTPrestamo
+
+@enduml
